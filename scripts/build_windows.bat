@@ -46,7 +46,7 @@ pyinstaller --noconfirm --clean --onedir --windowed ^
   --add-data "icon.ico;." ^
   --add-data "bin;bin" ^
   --add-data "models;models" ^
-  yt_instrumental_tool.py.py || exit /b 1
+  yt_instrumental_tool.py || exit /b 1
 
 if exist "build\" rmdir /s /q "build"
 if exist "YouTube Instrumental.spec" del /f /q "YouTube Instrumental.spec"
