@@ -52,7 +52,7 @@ if exist "build\" rmdir /s /q "build"
 if exist "YouTube Instrumental.spec" del /f /q "YouTube Instrumental.spec"
 
 echo.
-echo Done. Output file: dist\YouTube Instrumental.exe
+echo Done. Output file: dist\YouTube-Instrumental-Windows-x64.exe
 echo To use a newer yt-dlp without rebuilding, put it in a "bin" folder next to the exe.
 endlocal
 

@@ -2,8 +2,8 @@
 Paste a YouTube link -> Search shows a preview -> Start:
 yt-dlp downloads it -> audio-separator (UVR MDX-Net model, bundled) removes the vocals
 -> the instrumental is muxed back into the video (video stream copied).
-Fully self-contained: yt-dlp.exe, ffmpeg.exe/ffprobe.exe, the model and (optionally)
-deno.exe are bundled by PyInstaller (see build_windows.bat).
+Fully self-contained: yt-dlp, ffmpeg/ffprobe, the model and (optionally) deno are
+bundled by PyInstaller (see build_windows.bat and build_mac.sh). Runs on Windows and macOS.
 The button at the top right switches the interface between English and Chinese
 (the choice is remembered). The "Show log" button at the bottom expands a live log
 of every command being run.
@@ -15,6 +15,7 @@ import multiprocessing
 import os
 import queue
 import shutil
+import ssl
 import subprocess
 import sys
 import tempfile
@@ -31,6 +32,15 @@ for _name in ("stdout", "stderr"):
     if getattr(sys, _name) is None:
         setattr(sys, _name, open(os.devnull, "w", encoding="utf-8"))
 
+IS_WIN = sys.platform == "win32"
+IS_MAC = sys.platform == "darwin"
+EXE = ".exe" if IS_WIN else ""          # executable suffix
+
+
+def exe(name):
+    return name + EXE
+
+
 MODEL_FILE = "UVR-MDX-NET-Inst_HQ_5.onnx"   # file name of the .onnx you put in models/
 VIDEO_EXTS = {".mp4", ".mkv", ".webm", ".mov"}
 TOTAL_STEPS = 3
@@ -40,7 +50,21 @@ BASE_H = 620            # window height with the log collapsed
 LOG_H = 230             # extra height added when the log is expanded
 MAX_LOG_LINES = 5000    # oldest log lines are dropped beyond this
 
-CONFIG = Path(os.environ.get("APPDATA", Path.home())) / "YouTubeInstrumental" / "config.json"
+
+
+def _config_root():
+    if IS_WIN:
+        return Path(os.environ.get("APPDATA", Path.home()))
+    if IS_MAC:
+        return Path.home() / "Library" / "Application Support"
+    return Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config"))
+
+
+CONFIG = _config_root() / "YouTubeInstrumental" / "config.json"
+UI_FONT = "Segoe UI" if IS_WIN else ("Helvetica Neue" if IS_MAC else "DejaVu Sans")
+MONO_FONT = "Consolas" if IS_WIN else ("Menlo" if IS_MAC else "DejaVu Sans Mono")
+FILE_MANAGER = {"en": "Explorer" if IS_WIN else ("Finder" if IS_MAC else "your file manager"),
+                "zh": "资源管理器" if IS_WIN else ("访达" if IS_MAC else "文件管理器")}
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
 
@@ -94,16 +118,37 @@ def deno_args():
 
 def documents_dir():
     """Real Documents folder (works when OneDrive redirects it)."""
-    try:
-        import ctypes
-        from ctypes import wintypes
-        buf = ctypes.create_unicode_buffer(wintypes.MAX_PATH)
-        ctypes.windll.shell32.SHGetFolderPathW(None, 5, None, 0, buf)  # CSIDL_PERSONAL
-        if buf.value:
-            return Path(buf.value)
-    except Exception:
-        pass
+    if IS_WIN:
+        try:
+            import ctypes
+            from ctypes import wintypes
+            buf = ctypes.create_unicode_buffer(wintypes.MAX_PATH)
+            ctypes.windll.shell32.SHGetFolderPathW(None, 5, None, 0, buf)  # CSIDL_PERSONAL
+            if buf.value:
+                return Path(buf.value)
+        except Exception:
+            pass
     return Path.home() / "Documents"
+
+
+def reveal_file(path):
+    """Show a file in Explorer (Windows) or Finder (macOS)."""
+    path = str(path)
+    if IS_WIN:
+        subprocess.Popen(["explorer", "/select,", path])
+    elif IS_MAC:
+        subprocess.Popen(["open", "-R", path])
+    else:
+        subprocess.Popen(["xdg-open", str(Path(path).parent)])
+
+
+def ssl_context():
+    """python.org builds of Python on macOS ship without root certificates, so prefer certifi's."""
+    try:
+        import certifi
+        return ssl.create_default_context(cafile=certifi.where())
+    except Exception:
+        return ssl.create_default_context()
 
 
 # ---------- language (EN / 中文) ----------
@@ -142,17 +187,17 @@ STRINGS = {
         "dlg_search_first_msg": "Press Search and check the preview first.",
         "dlg_error": "Error",
         "dlg_done": "Done",
-        "dlg_done_msg": "Saved:\n{path}\n\nShow it in Explorer?",
+        "dlg_done_msg": "Saved:\n{path}\n\nShow it in {fm}?",
         "dlg_ffmpeg_title": "FFmpeg not found",
-        "dlg_ffmpeg_msg": "Couldn't find ffmpeg.exe (it should be bundled with the app).",
+        "dlg_ffmpeg_msg": "Couldn't find ffmpeg{exe} (it should be bundled with the app).",
         "dlg_find_uvr_title": "Find UVR",
-        "dlg_find_uvr_msg": "Couldn't find UVR_CLI.exe automatically.\n"
+        "dlg_find_uvr_msg": "Couldn't find UVR_CLI{exe} automatically.\n"
                             "Please select it (it's in UVR's install folder).",
-        "pick_uvr": "Select UVR_CLI.exe",
+        "pick_uvr": "Select UVR_CLI{exe}",
         "dlg_find_ytdlp_title": "Find yt-dlp",
-        "dlg_find_ytdlp_msg": "Couldn't find yt-dlp.exe.\nDownload it from "
+        "dlg_find_ytdlp_msg": "Couldn't find yt-dlp{exe}.\nDownload it from "
                               "github.com/yt-dlp/yt-dlp/releases, then select it here.",
-        "pick_ytdlp": "Select yt-dlp.exe",
+        "pick_ytdlp": "Select yt-dlp{exe}",
         "pick_folder": "Choose output folder",
         # errors
         "err_cmd_failed": "{name} failed (exit code {code}):\n{tail}",
@@ -195,17 +240,17 @@ STRINGS = {
         "dlg_search_first_msg": "请先点击“搜索”并确认预览。",
         "dlg_error": "错误",
         "dlg_done": "完成",
-        "dlg_done_msg": "已保存：\n{path}\n\n在资源管理器中显示？",
+        "dlg_done_msg": "已保存：\n{path}\n\n在{fm}中显示？",
         "dlg_ffmpeg_title": "未找到 FFmpeg",
-        "dlg_ffmpeg_msg": "找不到 ffmpeg.exe（它应该已打包在应用中）。",
+        "dlg_ffmpeg_msg": "找不到 ffmpeg{exe}（它应该已打包在应用中）。",
         "dlg_find_uvr_title": "查找 UVR",
-        "dlg_find_uvr_msg": "无法自动找到 UVR_CLI.exe。\n"
+        "dlg_find_uvr_msg": "无法自动找到 UVR_CLI{exe}。\n"
                             "请手动选择它（位于 UVR 的安装文件夹中）。",
-        "pick_uvr": "选择 UVR_CLI.exe",
+        "pick_uvr": "选择 UVR_CLI{exe}",
         "dlg_find_ytdlp_title": "查找 yt-dlp",
-        "dlg_find_ytdlp_msg": "找不到 yt-dlp.exe。\n请从 "
+        "dlg_find_ytdlp_msg": "找不到 yt-dlp{exe}。\n请从 "
                               "github.com/yt-dlp/yt-dlp/releases 下载，然后在此选择它。",
-        "pick_ytdlp": "选择 yt-dlp.exe",
+        "pick_ytdlp": "选择 yt-dlp{exe}",
         "pick_folder": "选择输出文件夹",
         # errors
         "err_cmd_failed": "{name} 运行失败（退出代码 {code}）：\n{tail}",
@@ -224,7 +269,7 @@ if LANG not in STRINGS:
 def tr(key, **kw):
     """Look up a UI string in the current language (falls back to English)."""
     text = STRINGS.get(LANG, {}).get(key) or STRINGS["en"][key]
-    return text.format(**kw) if kw else text
+    return text.format(exe=EXE, fm=FILE_MANAGER.get(LANG, FILE_MANAGER["en"]), **kw)
 
 
 class AppError(RuntimeError):
@@ -242,34 +287,40 @@ class AppError(RuntimeError):
 # ---------- locating tools ----------
 
 def bin_dirs():
-    """Folders that may hold tools. The folder next to the exe comes first, so you can drop in
-    an updated yt-dlp.exe without rebuilding; the bundled copy is the fallback."""
-    return [app_dir() / "bin", resource_dir() / "bin"]
+    """Folders that may hold tools. The folder next to the app and the per-user folder come
+    first, so you can drop in an updated yt-dlp without rebuilding (on macOS use
+    ~/Library/Application Support/YouTubeInstrumental/bin); the bundled copy is the fallback."""
+    return [app_dir() / "bin", CONFIG.parent / "bin", resource_dir() / "bin"]
 
 
 def find_tool(name):
-    """Look for e.g. 'yt-dlp.exe' in the bin folders, then on PATH."""
+    """Look for e.g. exe('yt-dlp') in the bin folders, then on PATH."""
     for d in bin_dirs():
         p = d / name
         if p.is_file():
+            if not IS_WIN and not os.access(p, os.X_OK):
+                try:
+                    p.chmod(p.stat().st_mode | 0o111)   # bundled files can lose the x bit
+                except OSError:
+                    pass
             return str(p)
     return shutil.which(Path(name).stem)
 
 
 def find_deno():
-    return find_tool("deno.exe")
+    return find_tool(exe("deno"))
 
 
 def find_ytdlp():
     c = load_cfg().get("yt_dlp")
     if c and Path(c).is_file():
         return Path(c)
-    p = find_tool("yt-dlp.exe")
+    p = find_tool(exe("yt-dlp"))
     if p:
         return Path(p)
     messagebox.showinfo(tr("dlg_find_ytdlp_title"), tr("dlg_find_ytdlp_msg"))
     p = filedialog.askopenfilename(title=tr("pick_ytdlp"),
-                                   filetypes=[("yt-dlp.exe", "yt-dlp.exe")])
+                                   filetypes=[("yt-dlp", exe("yt-dlp"))] if IS_WIN else [])
     if p:
         set_cfg("yt_dlp", p)
         return Path(p)
@@ -277,8 +328,8 @@ def find_ytdlp():
 
 
 def find_ffmpeg():
-    p = find_tool("ffmpeg.exe")
-    if p and (Path(p).parent / "ffprobe.exe").is_file():
+    p = find_tool(exe("ffmpeg"))
+    if p and (Path(p).parent / exe("ffprobe")).is_file():
         return p
     return shutil.which("ffmpeg")
 
@@ -400,7 +451,7 @@ def fetch_info(url, ytdlp, ffmpeg):
         tmp = tempfile.mkdtemp()
         try:
             raw = Path(tmp) / "thumb_src"
-            with urllib.request.urlopen(thumb_url, timeout=15) as r:
+            with urllib.request.urlopen(thumb_url, timeout=15, context=ssl_context()) as r:
                 raw.write_bytes(r.read())
             png = Path(tmp) / "thumb.png"
             run([ffmpeg, "-y", "-i", str(raw), "-vf", f"scale={THUMB_WIDTH}:-2", str(png)])
@@ -447,7 +498,7 @@ def process(url, out_dir, ytdlp, ffmpeg, status):
         stems.mkdir()
 
         status(1, "step_download")
-        run([str(ytdlp), "--no-playlist", "--windows-filenames", *deno_args(),
+        run([str(ytdlp), "--no-playlist", *(["--windows-filenames"] if IS_WIN else []), *deno_args(),
              "--ffmpeg-location", str(Path(ffmpeg).parent),
              "-f", "bv*[ext=mp4]+ba[ext=m4a]/b[ext=mp4]/bv*+ba/b",
              "--merge-output-format", "mp4",
@@ -483,7 +534,7 @@ class App:
         root.resizable(False, False)
 
         ico = resource_dir() / "icon.ico"
-        if ico.is_file():
+        if IS_WIN and ico.is_file():     # macOS takes the icon from the .app bundle (.icns)
             root.iconbitmap(default=str(ico))
 
         self.tools = None          # (ytdlp, ffmpeg) once found
@@ -530,7 +581,7 @@ class App:
         self.thumb_label = ttk.Label(self.preview_box)
         self.thumb_label.pack(pady=(8, 4))
         self.title_label = ttk.Label(self.preview_box, wraplength=500, justify="center",
-                                     font=("Segoe UI", 10, "bold"))
+                                     font=(UI_FONT, 11 if IS_MAC else 10, "bold"))
         self.title_label.pack(padx=8)
         self.meta_label = ttk.Label(self.preview_box, wraplength=500, justify="center")
         self.meta_label.pack(padx=8, pady=(2, 10))
@@ -565,7 +616,7 @@ class App:
         self.log_btn.pack(anchor="w", padx=16, pady=(6, 4))
         self.log_frame = ttk.Frame(root)
         self.log_text = tk.Text(self.log_frame, height=8, wrap="char", state="disabled",
-                                font=("Consolas", 9), background="#1e1e1e",
+                                font=(MONO_FONT, 10 if IS_MAC else 9), background="#1e1e1e",
                                 foreground="#d4d4d4", borderwidth=0)
         scroll = ttk.Scrollbar(self.log_frame, orient="vertical", command=self.log_text.yview)
         self.log_text.configure(yscrollcommand=scroll.set)
@@ -812,15 +863,16 @@ class App:
             self.set_status(lambda: tr("status_done", step=TOTAL_STEPS,
                                        total=TOTAL_STEPS, name=name))
             if messagebox.askyesno(tr("dlg_done"), tr("dlg_done_msg", path=out)):
-                subprocess.Popen(["explorer", "/select,", str(out)])
+                reveal_file(out)
 
 
 if __name__ == "__main__":
     multiprocessing.freeze_support()
     try:
         import pyi_splash
+        pyi_splash.update_text("Loading...")
         pyi_splash.close()
-    except ImportError:
+    except (ImportError, KeyError, RuntimeError):
         pass
     root = tk.Tk()
     App(root)
