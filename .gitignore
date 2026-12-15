@@ -1,0 +1,16 @@
+# PyInstaller output
+build/
+dist/
+*.spec
+
+# Python
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# Large / downloaded binaries (see below)
+bin/
+input/
+models/
+archived/
