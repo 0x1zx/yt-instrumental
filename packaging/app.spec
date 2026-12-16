@@ -53,6 +53,7 @@ if IS_WIN:
         binaries=a.binaries,
         datas=a.datas,
         text_pos=None,
+        always_on_top=False,
     )
     exe = EXE(
         pyz, a.scripts, a.binaries, a.datas, splash, splash.binaries, [],
