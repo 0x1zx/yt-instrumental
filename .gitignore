@@ -1,18 +1,20 @@
 # PyInstaller output
 build/
 dist/
-*.spec
 
 # Python
+.venv/
 venv/
 __pycache__/
 *.py[cod]
 *.egg-info/
 
-# Large / downloaded binaries (see below)
+# Downloaded by packaging/fetch_assets.py
 bin/
-input/
 models/
+
+# Personal
+input/
 archived/
 
 .DS_Store
