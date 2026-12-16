@@ -1,0 +1,85 @@
+# Single source of truth for everything fetch_assets.py downloads.
+# Platform keys: windows-x64, macos-arm64, macos-x64. A bare "windows" or "macos"
+# table is used when there is no exact match. "{version}" in a URL is replaced by
+# the tool's version. Several URLs = fallbacks, tried in order.
+# Optional per-platform "sha256": the script prints the hash of each fresh download
+# so you can paste it here and pin the file.
+
+[tools.yt-dlp]
+version = "2026.12.12"
+verify = ["--version"]
+
+[tools.yt-dlp.windows]
+urls = ["https://github.com/yt-dlp/yt-dlp/releases/download/{version}/yt-dlp.exe"]
+
+[tools.yt-dlp.macos]   # universal binary
+urls = ["https://github.com/yt-dlp/yt-dlp/releases/download/{version}/yt-dlp_macos"]
+
+
+[tools.deno]
+version = "v2.9.9"
+verify = ["--version"]
+
+[tools.deno.windows-x64]
+archive = "zip"
+urls = ["https://github.com/denoland/deno/releases/download/{version}/deno-x86_64-pc-windows-msvc.zip"]
+
+[tools.deno.macos-arm64]
+archive = "zip"
+urls = ["https://github.com/denoland/deno/releases/download/{version}/deno-aarch64-apple-darwin.zip"]
+
+[tools.deno.macos-x64]
+archive = "zip"
+urls = ["https://github.com/denoland/deno/releases/download/{version}/deno-x86_64-apple-darwin.zip"]
+
+
+# NOTE: the old get_tools.bat defined FFMPEG_VER=9.0.2 but its URL pointed at a "latest"
+# build, so that was never a real pin. Replace this URL with a dated release URL (or the
+# smaller gyan.dev "essentials" zip) and add its sha256 to make it reproducible.
+[tools.ffmpeg]
+version = "9.1"
+verify = ["-version"]
+
+[tools.ffmpeg.windows-x64]
+archive = "zip"
+urls = ["https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/download/autobuild-2026-12-14-12-45/ffmpeg-n9.1-34-g0cad0744d7-win64-gpl-9.1.zip"]
+
+[tools.ffmpeg.macos-arm64]
+archive = "zip"
+urls = [
+  "https://ffmpeg.martin-riedl.de/download/macos/arm64/1795207104_9.1/ffmpeg.zip"
+]
+
+[tools.ffmpeg.macos-x64]
+archive = "zip"
+urls = [
+  "https://ffmpeg.martin-riedl.de/download/macos/amd64/1795212433_9.1/ffmpeg.zip"
+]
+
+
+# Same archives as ffmpeg (downloads are cached per URL within a run).
+# Remove this whole table if you decide to drop ffprobe.
+[tools.ffprobe]
+version = "9.1"
+verify = ["-version"]
+
+[tools.ffprobe.windows-x64]
+archive = "zip"
+urls = ["https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/download/autobuild-2026-12-14-12-45/ffmpeg-n9.1-34-g0cad0744d7-win64-gpl-9.1.zip"]
+
+[tools.ffprobe.macos-arm64]
+archive = "zip"
+urls = [
+  "https://ffmpeg.martin-riedl.de/download/macos/arm64/1795207104_9.1/ffprobe.zip"
+]
+
+[tools.ffprobe.macos-x64]
+archive = "zip"
+urls = [
+  "https://ffmpeg.martin-riedl.de/download/macos/amd64/1795212433_9.1/ffprobe.zip"
+]
+
+
+[models.uvr-inst-hq5]
+filename = "UVR-MDX-NET-Inst_HQ_5.onnx"
+url = "https://github.com/TRvlvr/model_repo/releases/download/all_public_uvr_models/UVR-MDX-NET-Inst_HQ_5.onnx"
