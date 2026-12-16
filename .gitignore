@@ -18,3 +18,4 @@ input/
 archived/
 
 .DS_Store
+*.snap
