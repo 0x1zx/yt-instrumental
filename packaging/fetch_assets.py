@@ -17,6 +17,7 @@ import ssl
 import stat
 import subprocess
 import sys
+import sysconfig
 import tempfile
 import tomllib
 import urllib.error
@@ -32,17 +33,21 @@ EXE = ".exe" if sys.platform == "win32" else ""
 
 
 def current_platform() -> str:
-    machine = platform.machine().lower()
-    if sys.platform == "win32" and machine in ("amd64", "x86_64"):
+    # sysconfig describes the Python build itself, so it stays correct for an
+    # x64 Python running under emulation on a Windows ARM machine.
+    tag = sysconfig.get_platform()
+    if tag == "win-amd64":
         return "windows-x64"
     if sys.platform == "darwin":
+        machine = platform.machine().lower()
         if machine == "arm64":
             return "macos-arm64"
         if machine in ("x86_64", "amd64"):
             return "macos-x64"
+
     sys.exit(
-        f"Unsupported platform: {sys.platform}/{machine}. "
-        "On Windows use an x64 Python (it also runs on ARM64 via emulation)."
+        f"Unsupported platform: {tag}. On Windows use an x64 Python "
+        "(it also runs on ARM64 via emulation)."
     )
 
 

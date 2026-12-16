@@ -16,6 +16,7 @@ import platform
 import shutil
 import subprocess
 import sys
+import sysconfig
 import tempfile
 from pathlib import Path
 
@@ -31,9 +32,13 @@ APP_NAME = "YouTube Instrumental"  # keep in sync with app.spec
 IS_WIN = sys.platform == "win32"
 IS_MAC = sys.platform == "darwin"
 EXE = ".exe" if IS_WIN else ""
-ARCH = {"arm64": "arm64", "aarch64": "arm64", "x86_64": "x64", "amd64": "x64"}.get(
-    platform.machine().lower(), platform.machine().lower()
-)
+
+if IS_WIN:
+    ARCH = "x64" if sysconfig.get_platform() == "win-amd64" else "arm64"
+else:
+    ARCH = {"arm64": "arm64", "aarch64": "arm64", "x86_64": "x64", "amd64": "x64"}.get(
+        platform.machine().lower(), platform.machine().lower()
+    )
 
 
 def run(cmd, **kw) -> None:

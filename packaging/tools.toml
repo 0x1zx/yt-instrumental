@@ -37,50 +37,46 @@ urls = ["https://github.com/denoland/deno/releases/download/{version}/deno-x86_6
 # build, so that was never a real pin. Replace this URL with a dated release URL (or the
 # smaller gyan.dev "essentials" zip) and add its sha256 to make it reproducible.
 [tools.ffmpeg]
-version = "latest"
+version = "9.1"
 verify = ["-version"]
 
 [tools.ffmpeg.windows-x64]
 archive = "zip"
-urls = ["https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/download/latest/ffmpeg-n9.1-latest-win64-gpl-9.1.zip"]
+urls = ["https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/download/autobuild-2026-12-14-12-45/ffmpeg-n9.1-34-g0cad0744d7-win64-gpl-9.1.zip"]
 
 [tools.ffmpeg.macos-arm64]
 archive = "zip"
 urls = [
-  "https://ffmpeg.martin-riedl.de/redirect/latest/macos/arm64/release/ffmpeg.zip",
-  "https://www.osxexperts.net/ffmpeg80arm.zip",
+  "https://ffmpeg.martin-riedl.de/download/macos/arm64/1795207104_9.1/ffmpeg.zip"
 ]
 
 [tools.ffmpeg.macos-x64]
 archive = "zip"
 urls = [
-  "https://ffmpeg.martin-riedl.de/redirect/latest/macos/amd64/release/ffmpeg.zip",
-  "https://www.osxexperts.net/ffmpeg80intel.zip",
+  "https://ffmpeg.martin-riedl.de/download/macos/amd64/1795212433_9.1/ffmpeg.zip"
 ]
 
 
 # Same archives as ffmpeg (downloads are cached per URL within a run).
 # Remove this whole table if you decide to drop ffprobe.
 [tools.ffprobe]
-version = "latest"
+version = "9.1"
 verify = ["-version"]
 
 [tools.ffprobe.windows-x64]
 archive = "zip"
-urls = ["https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/download/latest/ffmpeg-n9.1-latest-win64-gpl-9.1.zip"]
+urls = ["https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/download/autobuild-2026-12-14-12-45/ffmpeg-n9.1-34-g0cad0744d7-win64-gpl-9.1.zip"]
 
 [tools.ffprobe.macos-arm64]
 archive = "zip"
 urls = [
-  "https://ffmpeg.martin-riedl.de/redirect/latest/macos/arm64/release/ffprobe.zip",
-  "https://www.osxexperts.net/ffprobe80arm.zip",
+  "https://ffmpeg.martin-riedl.de/download/macos/arm64/1795207104_9.1/ffprobe.zip"
 ]
 
 [tools.ffprobe.macos-x64]
 archive = "zip"
 urls = [
-  "https://ffmpeg.martin-riedl.de/redirect/latest/macos/amd64/release/ffprobe.zip",
-  "https://www.osxexperts.net/ffprobe80intel.zip",
+  "https://ffmpeg.martin-riedl.de/download/macos/amd64/1795212433_9.1/ffprobe.zip"
 ]
 
 
