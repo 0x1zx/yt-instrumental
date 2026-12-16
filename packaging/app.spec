@@ -52,8 +52,12 @@ if IS_WIN:
         str(ASSETS / "splash.png"),
         binaries=a.binaries,
         datas=a.datas,
-        text_pos=None,
-        always_on_top=False,
+        text_pos=(20, 150),          # x, y in image pixels; tweak to sit under your logo
+        text_size=10,
+        text_font="Consolas",        # monospace so the bar doesn't jitter in width
+        text_color="white",          # your background is red, so white reads well
+        text_default="Starting...",
+        always_on_top=True,
     )
     exe = EXE(
         pyz, a.scripts, a.binaries, a.datas, splash, splash.binaries, [],

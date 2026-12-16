@@ -2,6 +2,7 @@
 
 import tkinter as tk
 
+from . import splash
 from .config import Settings
 from .i18n import translator
 from .platform_utils import ensure_std_streams
@@ -12,20 +13,18 @@ def main() -> None:
     ensure_std_streams()  # 1. must run before torch / audio_separator are imported
     setup_logging()  # 2. sinks must exist before anything logs
 
-    try:  # close the PyInstaller splash screen, if there is one
-        import pyi_splash
+    splash.start("Loading...")
+    try:
+        from .gui import App  # slow imports happen here, splash keeps animating
 
-        pyi_splash.update_text("Loading...")
-        pyi_splash.close()
-    except (ImportError, KeyError, RuntimeError):
-        pass
+        settings = Settings()
+        translator.lang = settings.lang
+        root = tk.Tk()
+        App(root, settings)  # 3. the GUI starts draining LOG_QUEUE
+        root.update()  # draw the window before the splash vanishes
+    finally:
+        splash.close()
 
-    from .gui import App  # imported after the stream fix
-
-    settings = Settings()
-    translator.lang = settings.lang
-    root = tk.Tk()
-    App(root, settings)  # 3. the GUI starts draining LOG_QUEUE
     root.mainloop()
 
 

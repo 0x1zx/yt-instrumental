@@ -19,7 +19,7 @@ from .runner import LOG_QUEUE
 from .tools import find_deno, find_ffmpeg, find_ytdlp
 
 WIN_W = 560
-BASE_H = 620  # window height with the log collapsed
+SCREEN_MARGIN = 120  # px kept free for the title bar + taskbar
 LOG_H = 230  # extra height added when the log is expanded
 MAX_LOG_LINES = 5000  # oldest log lines are dropped beyond this
 
@@ -37,8 +37,7 @@ class App:
     def __init__(self, root: tk.Tk, settings: Settings):
         self.root = root
         self.settings = settings
-        root.geometry(f"{WIN_W}x{BASE_H}")
-        root.resizable(False, False)
+        root.resizable(True, True)  # size is set by fit_window() once the widgets exist
 
         ico = resource_dir() / "icon.ico"
         if (
@@ -114,13 +113,12 @@ class App:
         self.start_btn = ttk.Button(root, command=self.start)
         self.start_btn.pack(pady=(16, 8), ipadx=16, ipady=3)
         self.start_btn.state(["disabled"])
-        ttk.Label(
+        self.status_label = ttk.Label(
             root, textvariable=self.status, wraplength=520, justify="center"
-        ).pack(padx=16)
-        self.bar = ttk.Progressbar(
-            root, mode="determinate", maximum=TOTAL_STEPS, length=420
         )
-        self.bar.pack(pady=10)
+        self.status_label.pack(padx=16)
+        self.bar = ttk.Progressbar(root, mode="determinate", maximum=TOTAL_STEPS)
+        self.bar.pack(pady=10, padx=16, fill="x")
 
         self.deno_label = None
         if not find_deno():
@@ -151,7 +149,34 @@ class App:
         self.log_text.pack(side="left", fill="both", expand=True)
         self.drain_log()
 
+        # labels whose wrap width follows the window width
+        self.wrapped = [self.status_label, self.title_label, self.meta_label]
+        if self.deno_label:
+            self.wrapped.append(self.deno_label)
+        root.bind("<Configure>", self.on_resize)
+
         self.apply_language()
+        self.fit_window()
+
+    # ----- resizing -----
+    def fit_window(self):
+        """Size the window to its content, capped to the screen, and centre it."""
+        self.root.update_idletasks()
+        sw, sh = self.root.winfo_screenwidth(), self.root.winfo_screenheight()
+        self.max_h = sh - SCREEN_MARGIN
+        w = min(max(WIN_W, self.root.winfo_reqwidth()), sw - 40)
+        self.base_h = min(self.root.winfo_reqheight(), self.max_h)
+        self.root.minsize(w, self.base_h)
+        x = (sw - w) // 2
+        y = max(0, (sh - self.base_h) // 2 - 20)
+        self.root.geometry(f"{w}x{self.base_h}+{x}+{y}")
+
+    def on_resize(self, event):
+        if event.widget is not self.root:  # Configure also fires for every child widget
+            return
+        wrap = max(200, event.width - 60)
+        for label in self.wrapped:
+            label.configure(wraplength=wrap)
 
     # ----- language -----
     def apply_language(self):
@@ -177,13 +202,17 @@ class App:
     # ----- command log -----
     def toggle_log(self):
         self.log_open = not self.log_open
+        w, h = self.root.winfo_width(), self.root.winfo_height()
+        x, y = self.root.winfo_x(), self.root.winfo_y()
         if self.log_open:
-            self.root.geometry(f"{WIN_W}x{BASE_H + LOG_H}")
+            nh = min(h + LOG_H, self.max_h)
             self.log_frame.pack(fill="both", expand=True, padx=16, pady=(0, 12))
             self.log_text.see("end")
         else:
+            nh = max(self.base_h, h - LOG_H)
             self.log_frame.pack_forget()
-            self.root.geometry(f"{WIN_W}x{BASE_H}")
+        y = max(0, min(y, self.max_h - nh + 30))  # keep the bottom edge off the taskbar
+        self.root.geometry(f"{w}x{nh}+{x}+{y}")
         self.log_btn.configure(text=tr("log_hide" if self.log_open else "log_show"))
 
     def drain_log(self):
