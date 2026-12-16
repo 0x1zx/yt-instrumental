@@ -1,5 +1,6 @@
 # -*- mode: python ; coding: utf-8 -*-
 # PyInstaller spec. Run through packaging/build.py, not directly.
+import importlib.util
 import sys
 import tomllib
 from pathlib import Path
@@ -9,6 +10,8 @@ from PyInstaller.utils.hooks import (collect_all, collect_data_files,
 
 APP_NAME = "YouTube Instrumental"            # keep in sync with build.py
 BUNDLE_ID = "com.example.youtubeinstrumental"
+
+BUILD_ONEDIR = True   # Windows: also build a folder version next to the single .exe
 
 IS_WIN = sys.platform == "win32"
 IS_MAC = sys.platform == "darwin"
@@ -47,7 +50,19 @@ a = Analysis(
 pyz = PYZ(a.pure)
 
 if IS_WIN:
-    # ---- Windows: single .exe with splash screen ----
+    # ---- splash.py (inside the package) holds the splash helpers + the build-time patch.
+    # Load it by path: importing the package would run its __init__.
+    _splash_file = next((ROOT / "src").glob("*/splash.py"))
+    _s = importlib.util.spec_from_file_location("_splash_build", _splash_file)
+    splash_mod = importlib.util.module_from_spec(_s)
+    _s.loader.exec_module(splash_mod)
+    # onefile: the bootloader writes unpacked file names onto the splash text; this makes
+    # the splash ignore them and show only the app's own (tagged) text. Run BEFORE Splash().
+    splash_mod.patch_pyinstaller_template()
+
+    # First animation frame, shown until Python starts animating. "\\n" is a Tcl newline escape.
+    _first_frame = splash_mod.frame("Loading...", 0).replace("\n", "\\n")
+
     splash = Splash(
         str(ASSETS / "splash.png"),
         binaries=a.binaries,
@@ -56,9 +71,11 @@ if IS_WIN:
         text_size=10,
         text_font="Consolas",        # monospace so the bar doesn't jitter in width
         text_color="white",          # your background is red, so white reads well
-        text_default="Starting...",
+        text_default=splash_mod.MARK + _first_frame,
         always_on_top=True,
     )
+
+    # ---- Windows: single .exe with splash screen ----
     exe = EXE(
         pyz, a.scripts, a.binaries, a.datas, splash, splash.binaries, [],
         name=APP_NAME,
@@ -66,6 +83,19 @@ if IS_WIN:
         console=False,
         upx=False,
     )
+
+    # ---- Windows: folder build, from the same Analysis (one pyinstaller run) ----
+    if BUILD_ONEDIR:
+        exe_dir = EXE(
+            pyz, a.scripts, splash, [],
+            exclude_binaries=True,
+            name=f"{APP_NAME}-onedir",   # must differ from the onefile name
+            icon=str(ASSETS / "icon.ico"),
+            console=False,
+            upx=False,
+        )
+        coll = COLLECT(exe_dir, a.binaries, a.datas, splash.binaries,
+                       name=f"{APP_NAME}-onedir", upx=False)
 else:
     # ---- macOS: onedir .app (splash is not supported on macOS) ----
     icns = ASSETS / "icon.icns"

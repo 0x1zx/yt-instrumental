@@ -20,6 +20,7 @@ from .tools import find_deno, find_ffmpeg, find_ytdlp
 
 WIN_W = 560
 SCREEN_MARGIN = 120  # px kept free for the title bar + taskbar
+MIN_H = 320  # smallest window height; content scrolls below this
 LOG_H = 230  # extra height added when the log is expanded
 MAX_LOG_LINES = 5000  # oldest log lines are dropped beyond this
 
@@ -65,8 +66,10 @@ class App:
         self.out_dir = tk.StringVar(value=str(settings.out_dir))
         self.status = tk.StringVar()
 
+        body = self.make_scrollable(root)  # all widgets live in this scrollable frame
+
         # link label + language toggle
-        top = ttk.Frame(root)
+        top = ttk.Frame(body)
         top.pack(fill="x", padx=16, pady=(16, 2))
         self.link_label = ttk.Label(top)
         self.link_label.pack(side="left")
@@ -74,7 +77,7 @@ class App:
         self.lang_btn.pack(side="right")
 
         # link + search
-        row1 = ttk.Frame(root)
+        row1 = ttk.Frame(body)
         row1.pack(fill="x", padx=16)
         self.entry = ttk.Entry(row1, textvariable=self.url)
         self.entry.pack(side="left", fill="x", expand=True)
@@ -84,7 +87,7 @@ class App:
         self.url.trace_add("write", self.on_url_change)
 
         # preview
-        self.preview_box = ttk.LabelFrame(root)
+        self.preview_box = ttk.LabelFrame(body)
         self.preview_box.pack(fill="x", padx=16, pady=(14, 4))
         self.thumb_label = ttk.Label(self.preview_box)
         self.thumb_label.pack(pady=(8, 4))
@@ -99,9 +102,9 @@ class App:
         self.meta_label.pack(padx=8, pady=(2, 10))
 
         # output folder
-        self.save_label = ttk.Label(root)
+        self.save_label = ttk.Label(body)
         self.save_label.pack(anchor="w", padx=16, pady=(10, 2))
-        row2 = ttk.Frame(root)
+        row2 = ttk.Frame(body)
         row2.pack(fill="x", padx=16)
         ttk.Entry(row2, textvariable=self.out_dir, state="readonly").pack(
             side="left", fill="x", expand=True
@@ -110,27 +113,27 @@ class App:
         self.folder_btn.pack(side="left", padx=(8, 0))
 
         # start + progress
-        self.start_btn = ttk.Button(root, command=self.start)
+        self.start_btn = ttk.Button(body, command=self.start)
         self.start_btn.pack(pady=(16, 8), ipadx=16, ipady=3)
         self.start_btn.state(["disabled"])
         self.status_label = ttk.Label(
-            root, textvariable=self.status, wraplength=520, justify="center"
+            body, textvariable=self.status, wraplength=520, justify="center"
         )
         self.status_label.pack(padx=16)
-        self.bar = ttk.Progressbar(root, mode="determinate", maximum=TOTAL_STEPS)
+        self.bar = ttk.Progressbar(body, mode="determinate", maximum=TOTAL_STEPS)
         self.bar.pack(pady=10, padx=16, fill="x")
 
         self.deno_label = None
         if not find_deno():
             self.deno_label = ttk.Label(
-                root, foreground="#a15c00", wraplength=500, justify="center"
+                body, foreground="#a15c00", wraplength=500, justify="center"
             )
             self.deno_label.pack(padx=16)
 
         # optional command log (collapsed by default)
-        self.log_btn = ttk.Button(root, command=self.toggle_log)
+        self.log_btn = ttk.Button(body, command=self.toggle_log)
         self.log_btn.pack(anchor="w", padx=16, pady=(6, 4))
-        self.log_frame = ttk.Frame(root)
+        self.log_frame = ttk.Frame(body)
         self.log_text = tk.Text(
             self.log_frame,
             height=8,
@@ -158,15 +161,75 @@ class App:
         self.apply_language()
         self.fit_window()
 
+    # ----- scrolling -----
+    def make_scrollable(self, root: tk.Tk) -> ttk.Frame:
+        """Canvas + scrollbar; returns the inner frame that every widget is placed in."""
+        outer = ttk.Frame(root)
+        outer.pack(fill="both", expand=True)
+
+        bg = ttk.Style().lookup("TFrame", "background") or root.cget("bg")
+        self.canvas = tk.Canvas(
+            outer, highlightthickness=0, borderwidth=0, background=bg
+        )
+        self.vscroll = ttk.Scrollbar(
+            outer, orient="vertical", command=self.canvas.yview
+        )
+        self.canvas.configure(yscrollcommand=self._on_scroll_set)
+        self.canvas.pack(side="left", fill="both", expand=True)
+
+        body = ttk.Frame(self.canvas)
+        self.body = body
+        self.body_id = self.canvas.create_window((0, 0), window=body, anchor="nw")
+        body.bind("<Configure>", self._sync_body)
+        self.canvas.bind("<Configure>", self._sync_body)
+
+        root.bind_all("<MouseWheel>", self._on_wheel)  # Windows / macOS
+        root.bind_all("<Button-4>", self._on_wheel)  # Linux
+        root.bind_all("<Button-5>", self._on_wheel)
+        return body
+
+    def _sync_body(self, _event=None):
+        # The body is at least as tall as the window (so the log can still expand)
+        # and taller when the content doesn't fit (so it scrolls).
+        cw, ch = self.canvas.winfo_width(), self.canvas.winfo_height()
+        h = max(ch, self.body.winfo_reqheight())
+        self.canvas.itemconfigure(self.body_id, width=cw, height=h)
+        self.canvas.configure(scrollregion=(0, 0, cw, h))
+
+    def _on_scroll_set(self, lo, hi):
+        self.vscroll.set(lo, hi)
+        if float(lo) <= 0 and float(hi) >= 1:  # everything visible: hide the bar
+            self.vscroll.pack_forget()
+        elif not self.vscroll.winfo_ismapped():
+            self.vscroll.pack(side="right", fill="y", before=self.canvas)
+
+    def _on_wheel(self, event):
+        if self.root.winfo_containing(event.x_root, event.y_root) is self.log_text:
+            return  # the log box scrolls itself
+        if event.num == 4:
+            step = -1
+        elif event.num == 5:
+            step = 1
+        elif IS_MAC:
+            step = -event.delta
+        else:
+            step = -event.delta // 120
+        self.canvas.yview_scroll(step, "units")
+
     # ----- resizing -----
     def fit_window(self):
         """Size the window to its content, capped to the screen, and centre it."""
+        self.root.update_idletasks()
+        # a Canvas does not report its content's size, so hand it over explicitly
+        self.canvas.configure(
+            width=self.body.winfo_reqwidth(), height=self.body.winfo_reqheight()
+        )
         self.root.update_idletasks()
         sw, sh = self.root.winfo_screenwidth(), self.root.winfo_screenheight()
         self.max_h = sh - SCREEN_MARGIN
         w = min(max(WIN_W, self.root.winfo_reqwidth()), sw - 40)
         self.base_h = min(self.root.winfo_reqheight(), self.max_h)
-        self.root.minsize(w, self.base_h)
+        self.root.minsize(w, min(self.base_h, MIN_H))  # shorter is fine: it scrolls
         x = (sw - w) // 2
         y = max(0, (sh - self.base_h) // 2 - 20)
         self.root.geometry(f"{w}x{self.base_h}+{x}+{y}")
