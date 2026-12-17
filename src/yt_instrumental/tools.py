@@ -49,13 +49,8 @@ def find_ytdlp(settings: Settings | None = None) -> Path | None:
 
 
 def find_ffmpeg() -> Path | None:
-    """Prefer an ffmpeg that has ffprobe next to it (yt-dlp likes to use both),
-    otherwise fall back to any ffmpeg on PATH."""
-    p = find_tool(exe("ffmpeg"))
-    if p and (p.parent / exe("ffprobe")).is_file():
-        return p
-    found = shutil.which("ffmpeg")
-    return Path(found) if found else None
+    """Locate ffmpeg in the bin folders or on PATH."""
+    return find_tool(exe("ffmpeg"))
 
 
 def deno_args() -> list[str]:

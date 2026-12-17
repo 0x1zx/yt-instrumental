@@ -48,9 +48,12 @@ def run(cmd, **kw) -> None:
 
 
 def check_inputs() -> None:
-    required = [BIN / f"{n}{EXE}" for n in ("yt-dlp", "ffmpeg", "ffprobe", "deno")]
+    required = [
+        *(BIN / f"{n}{EXE}" for n in ("yt-dlp", "ffmpeg", "deno")),
+        ASSETS / "splash.png",
+    ]
     if IS_WIN:
-        required += [ASSETS / "icon.ico", ASSETS / "splash.png"]
+        required.append(ASSETS / "icon.ico")
     missing = [str(p.relative_to(ROOT)) for p in required if not p.is_file()]
     if not any(MODELS.glob("*.onnx")):
         missing.append("models/*.onnx")

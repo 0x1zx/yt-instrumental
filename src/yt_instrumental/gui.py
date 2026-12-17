@@ -11,7 +11,7 @@ from tkinter import filedialog, messagebox, ttk
 
 from loguru import logger
 
-from .config import Settings, resource_dir
+from .config import Settings
 from .errors import short_error
 from .i18n import tr, translator
 from .pipeline import TOTAL_STEPS, VideoInfo, fetch_info, process
@@ -31,12 +31,6 @@ class App:
     def __init__(self, root: tk.Tk, settings: Settings):
         self.root = root
         self.settings = settings
-        root.geometry("580x520")
-        root.minsize(440, 320)
-
-        ico = resource_dir() / "icon.ico"
-        if IS_WIN and ico.is_file():
-            root.iconbitmap(default=str(ico))
 
         self.tools = None
         self.valid_url = None
@@ -72,16 +66,20 @@ class App:
         # preview
         self.preview_box = ttk.LabelFrame(body)
         self.preview_box.pack(fill="x", padx=16, pady=(14, 4))
-        self.thumb_label = ttk.Label(self.preview_box)
+
+        inner = ttk.Frame(self.preview_box)
+        inner.pack(side="left", fill="both", expand=True)
+
+        self.thumb_label = ttk.Label(inner)
         self.thumb_label.pack(pady=(8, 4))
         self.title_label = ttk.Label(
-            self.preview_box,
+            inner,
             wraplength=500,
             justify="center",
             font=(UI_FONT, 11 if IS_MAC else 10, "bold"),
         )
         self.title_label.pack(padx=8)
-        self.meta_label = ttk.Label(self.preview_box, wraplength=500, justify="center")
+        self.meta_label = ttk.Label(inner, wraplength=500, justify="center")
         self.meta_label.pack(padx=8, pady=(2, 10))
 
         # output folder
@@ -111,7 +109,7 @@ class App:
 
         # optional command log
         self.log_btn = ttk.Button(body, command=self.toggle_log)
-        self.log_btn.pack(anchor="w", padx=16, pady=(6, 4))
+        self.log_btn.pack(anchor="w", padx=16, pady=(6, 16))
         self.log_frame = ttk.Frame(body)
         self.log_text = tk.Text(
             self.log_frame,
@@ -137,6 +135,12 @@ class App:
         root.bind("<Configure>", self.on_resize)
 
         self.apply_language()
+        self.root.update_idletasks()
+        w = max(body.winfo_reqwidth(), 580)
+        # Add ~180px for the 16:9 thumbnail (320px wide) + ~24px for a 2-line done status
+        h = body.winfo_reqheight() + 180 + 24
+        self.root.minsize(440, 320)
+        self.root.geometry(f"{w}x{h}")
         self.root.after_idle(self._sync_canvas)
 
     def _entry_row(self, parent, var, cmd, readonly: bool = False):
@@ -151,30 +155,28 @@ class App:
         return entry, btn
 
     # ----- scrolling -----
-    def _make_scrollable(self, root: tk.Tk) -> ttk.Frame:
-        bg = ttk.Style().lookup("TFrame", "background") or root.cget("bg")
-        self.canvas = tk.Canvas(
-            root,
-            highlightthickness=0,
-            borderwidth=0,
-            background=bg,
-            yscrollincrement=20,
+    def _make_scrollable(self, root):
+        container = ttk.Frame(root)
+        container.pack(fill="both", expand=True)
+
+        self.canvas = tk.Canvas(container, highlightthickness=0, bd=0)
+        self.vscroll = ttk.Scrollbar(
+            container, orient="vertical", command=self.canvas.yview
         )
-        vscroll = ttk.Scrollbar(root, orient="vertical", command=self.canvas.yview)
-        self.canvas.configure(yscrollcommand=vscroll.set)
-        vscroll.pack(side="right", fill="y")
+        self.canvas.configure(yscrollcommand=self.vscroll.set)
+
+        self.vscroll.pack(side="right", fill="y")
         self.canvas.pack(side="left", fill="both", expand=True)
 
-        body = ttk.Frame(self.canvas)
-        self.body = body
-        self.body_id = self.canvas.create_window((0, 0), window=body, anchor="nw")
-        body.bind("<Configure>", lambda _e: self._sync_canvas())
-        self.canvas.bind("<Configure>", lambda _e: self._sync_canvas())
+        self.body = ttk.Frame(self.canvas)
+        self.body_id = self.canvas.create_window((0, 0), window=self.body, anchor="nw")
 
-        root.bind_all("<MouseWheel>", self._on_wheel)
-        root.bind_all("<Button-4>", self._on_wheel)
-        root.bind_all("<Button-5>", self._on_wheel)
-        return body
+        self.canvas.bind("<Configure>", lambda _e: self._sync_canvas())
+        self.body.bind("<Configure>", lambda _e: self._sync_canvas())
+        self.root.bind_all("<MouseWheel>", self._on_wheel)
+        self.root.bind_all("<Button-4>", self._on_wheel)
+        self.root.bind_all("<Button-5>", self._on_wheel)
+        return self.body
 
     def _sync_canvas(self):
         cw, ch = self.canvas.winfo_width(), self.canvas.winfo_height()
@@ -240,7 +242,7 @@ class App:
             nh = max(320, h - LOG_H)
         self.root.geometry(f"{w}x{nh}")
         self.log_btn.configure(text=tr("log_hide" if self.log_open else "log_show"))
-        self.root.after_idle(self._sync_canvas)
+        self._sync_canvas()
 
     def drain_log(self):
         lines = []
