@@ -63,31 +63,6 @@ urls = [
 ]
 
 
-# Same archives as ffmpeg (downloads are cached per URL within a run).
-# Remove this whole table if you decide to drop ffprobe.
-[tools.ffprobe]
-version = "9.1"
-verify = ["-version"]
-
-[tools.ffprobe.windows-x64]
-archive = "zip"
-urls = ["https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/download/autobuild-2026-12-14-12-45/ffmpeg-n9.1-34-g0cad0744d7-win64-gpl-9.1.zip"]
-sha256 = "d580f4506347c9f23deb2151b679d022e7ea1fdbf3f30d9b326ee19b17e76d28"
-
-[tools.ffprobe.macos-arm64]
-archive = "zip"
-urls = [
-  "https://ffmpeg.martin-riedl.de/download/macos/arm64/1795207104_9.1/ffprobe.zip"
-]
-sha256 = "6ef2df5f575042923a28537ab37adf936f28bf3e7b85de23a1447ed447ec1dbd"
-
-[tools.ffprobe.macos-x64]
-archive = "zip"
-urls = [
-  "https://ffmpeg.martin-riedl.de/download/macos/amd64/1795212433_9.1/ffprobe.zip"
-]
-
-
 [models.uvr-inst-hq5]
 filename = "UVR-MDX-NET-Inst_HQ_5.onnx"
 url = "https://github.com/TRvlvr/model_repo/releases/download/all_public_uvr_models/UVR-MDX-NET-Inst_HQ_5.onnx"
