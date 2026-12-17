@@ -36,7 +36,7 @@ STRINGS = {
         "step_fmt": "Step {step}/{total}: {text}",
         "step_starting": "Starting",
         "step_download": "Downloading video from YouTube",
-        "step_uvr": "Removing vocals with UVR (can take a few minutes)",
+        "step_uvr": "Removing vocals with UVR",
         "step_mux": "Putting the instrumental back into the video",
         # dialogs
         "dlg_link_needed_title": "Link needed",
@@ -85,7 +85,7 @@ STRINGS = {
         "step_fmt": "步骤 {step}/{total}：{text}",
         "step_starting": "正在启动",
         "step_download": "正在从 YouTube 下载视频",
-        "step_uvr": "正在用 UVR 去除人声（可能需要几分钟）",
+        "step_uvr": "正在用 UVR 去除人声",
         "step_mux": "正在把伴奏合并回视频",
         # dialogs
         "dlg_link_needed_title": "需要链接",
