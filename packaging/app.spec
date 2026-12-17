@@ -26,7 +26,12 @@ datas += collect_data_files("onnxruntime")
 binaries += collect_dynamic_libs("soundfile")
 datas += collect_data_files("soundfile")
 
-datas += [(str(ROOT / "bin"), "bin"), (str(ROOT / "models"), "models")]
+datas += [
+    (str(ROOT / "bin"), "bin"),
+    (str(ROOT / "models"), "models"),
+    (str(ASSETS / "splash.png"), "assets"),
+]
+
 if IS_WIN:
     datas.append((str(ASSETS / "icon.ico"), "."))   # the app loads this at runtime
 
