@@ -1,5 +1,5 @@
 # Single source of truth for everything fetch_assets.py downloads.
-# Platform keys: windows-x64, macos-arm64, macos-x64. A bare "windows" or "macos"
+# Platform keys: windows-x64, windows-arm64, macos-arm64, macos-x64. A bare "windows" or "macos"
 # table is used when there is no exact match. "{version}" in a URL is replaced by
 # the tool's version. Several URLs = fallbacks, tried in order.
 # Optional per-platform "sha256": the script prints the hash of each fresh download
@@ -9,9 +9,13 @@
 version = "2026.12.12"
 verify = ["--version"]
 
-[tools.yt-dlp.windows]
+[tools.yt-dlp.windows-x64]
 urls = ["https://github.com/yt-dlp/yt-dlp/releases/download/{version}/yt-dlp.exe"]
 sha256 = "4ecf269cf8d492df9a1e5c8b52658a2b531bb18cb7739045229707fa3d8c76b6"
+
+[tools.yt-dlp.windows-arm64]
+urls = ["https://github.com/yt-dlp/yt-dlp/releases/download/{version}/yt-dlp_arm64.exe"]
+sha256 = "3d672ebda85418e572033f6239c9f93f1c93b0db4f85460a84e62333e3e2a229"
 
 [tools.yt-dlp.macos]   # universal binary
 urls = ["https://github.com/yt-dlp/yt-dlp/releases/download/{version}/yt-dlp_macos"]
@@ -26,6 +30,11 @@ verify = ["--version"]
 archive = "zip"
 urls = ["https://github.com/denoland/deno/releases/download/{version}/deno-x86_64-pc-windows-msvc.zip"]
 sha256 = "efdeb5d780faba02b4af2dddaaae6b360c188f97f0e43774df56e0240b7aeade"
+
+[tools.deno.windows-arm64]
+archive = "zip"
+urls = ["https://github.com/denoland/deno/releases/download/{version}/deno-aarch64-pc-windows-msvc.zip"]
+sha256 = "ff26a561821d20dde72a982a69d5db2dfc70cec75abdfdf620666f4f076d9d41"
 
 [tools.deno.macos-arm64]
 archive = "zip"
@@ -48,6 +57,11 @@ verify = ["-version"]
 archive = "zip"
 urls = ["https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/download/autobuild-2026-12-14-12-45/ffmpeg-n9.1-34-g0cad0744d7-win64-gpl-9.1.zip"]
 sha256 = "d580f4506347c9f23deb2151b679d022e7ea1fdbf3f30d9b326ee19b17e76d28"
+
+[tools.ffmpeg.windows-arm64]
+archive = "zip"
+urls = ["https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/download/autobuild-2026-12-14-12-45/ffmpeg-n9.1-34-g0cad0744d7-winarm64-gpl-9.1.zip"]
+sha256 = "ad9922ba18566b24ccaf56170807ee32c5ecc55f9be2440d8c76d4bbe6c53532"
 
 [tools.ffmpeg.macos-arm64]
 archive = "zip"

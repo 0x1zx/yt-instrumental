@@ -268,7 +268,7 @@ wheels = [
 
 [[package]]
 name = "yt-instrumental"
-version = "1.1.0"
+version = "1.2.0"
 source = { editable = "." }
 default-groups = ["build"]
 dependencies = [

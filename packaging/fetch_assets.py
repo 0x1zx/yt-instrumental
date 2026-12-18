@@ -36,8 +36,13 @@ def current_platform() -> str:
     # sysconfig describes the Python build itself, so it stays correct for an
     # x64 Python running under emulation on a Windows ARM machine.
     tag = sysconfig.get_platform()
+
     if tag == "win-amd64":
         return "windows-x64"
+
+    if tag == "win-arm64":
+        return "windows-arm64"
+
     if sys.platform == "darwin":
         machine = platform.machine().lower()
         if machine == "arm64":
@@ -45,10 +50,7 @@ def current_platform() -> str:
         if machine in ("x86_64", "amd64"):
             return "macos-x64"
 
-    sys.exit(
-        f"Unsupported platform: {tag}. On Windows use an x64 Python "
-        "(it also runs on ARM64 via emulation)."
-    )
+    sys.exit(f"Unsupported platform: {tag}.")
 
 
 def pick(spec: dict, plat: str) -> dict | None:

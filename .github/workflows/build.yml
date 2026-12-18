@@ -32,6 +32,8 @@ jobs:
                 include:
                     - name: windows-x64
                       os: windows-latest # x64
+                    - name: windows-arm64
+                      os: windows-11-arm # Windows 11 ARM64
                     - name: macos-arm64
                       os: macos-latest # Apple Silicon
                     # Intel Mac build, if you want one (uncomment):
@@ -87,7 +89,7 @@ jobs:
               shell: pwsh
               run: |
                   Compress-Archive -Path "dist/YouTube Instrumental-onedir" `
-                    -DestinationPath "dist/YouTube-Instrumental-Windows-x64-onedir.zip"
+                      -DestinationPath "dist/YouTube-Instrumental-${{ matrix.name }}-onedir.zip"
 
             - name: Upload exe / dmg
               uses: actions/upload-artifact@v4
