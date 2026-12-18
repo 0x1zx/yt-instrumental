@@ -40,6 +40,9 @@ jobs:
 
         steps:
             - uses: actions/checkout@v4
+              env:
+                  # This GitHub repo uses git's SHA-256 object format; checkout defaults to SHA-1.
+                  GIT_DEFAULT_HASH: sha256
 
             - uses: astral-sh/setup-uv@v6
               with:
@@ -86,14 +89,22 @@ jobs:
                   Compress-Archive -Path "dist/YouTube Instrumental-onedir" `
                     -DestinationPath "dist/YouTube-Instrumental-Windows-x64-onedir.zip"
 
-            - name: Upload artifacts
+            - name: Upload exe / dmg
               uses: actions/upload-artifact@v4
               with:
                   name: ${{ matrix.name }}
                   path: |
                       dist/*.exe
                       dist/*.dmg
-                      dist/*.zip
+                  if-no-files-found: error
+                  retention-days: 7
+
+            - name: Upload Windows onedir zip
+              if: runner.os == 'Windows'
+              uses: actions/upload-artifact@v4
+              with:
+                  name: ${{ matrix.name }}-onedir
+                  path: dist/*.zip
                   if-no-files-found: error
                   retention-days: 7
 
