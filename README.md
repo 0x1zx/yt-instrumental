@@ -62,6 +62,83 @@ To use a newer yt-dlp without rebuilding, put it in a `bin` folder next to the a
 - macOS: `~/Library/Application Support/YouTubeInstrumental/bin`
 - Windows: `%APPDATA%\YouTubeInstrumental\bin`
 
+## Troubleshooting
+
+### "Sign in to confirm you're not a bot"
+
+Sometimes YouTube refuses to give the video to the app and shows an error like this in the log:
+
+```text
+ERROR: [youtube] ...: Sign in to confirm you're not a bot. Use --cookies-from-browser or --cookies for the authentication.
+```
+
+This is YouTube's own check, not a bug in the app. It is more likely on VPNs, shared or public networks, and after many quick attempts in a row. Most people never see it.
+
+**Try these first:**
+
+1. Turn off any VPN or proxy and try again.
+2. Wait a few minutes and try again.
+3. Try a different video.
+
+**If it keeps happening, let the app use your YouTube login.** The app uses yt-dlp, which can read a login session from your browser. You set this up once, and no app changes are needed. Use option A if you have Firefox, option B for Chrome or Edge, and option C if those do not work.
+
+First create yt-dlp's settings file. The app picks it up automatically.
+
+- **Windows:** open PowerShell and run:
+  ```powershell
+  mkdir $env:APPDATA\yt-dlp
+  notepad $env:APPDATA\yt-dlp\config.txt
+  ```
+  Click **Yes** when Notepad asks to create the file.
+- **macOS:** open Terminal and run:
+  ```bash
+  mkdir -p ~/.config/yt-dlp
+  touch ~/.config/yt-dlp/config
+  open -e ~/.config/yt-dlp/config
+  ```
+
+Then put **one** of these lines in the file and save it.
+
+**A. Firefox (easiest).** Sign in to YouTube in Firefox and stay signed in, then add:
+
+```text
+--cookies-from-browser firefox
+```
+
+Nothing needs to be exported, and it stays up to date as long as you remain signed in in Firefox. On the newest macOS versions, the system may stop other apps from reading browser data. If that happens, use option C.
+
+**B. Chrome or Edge.** Sign in to YouTube in the browser, **quit it completely** (including its icon in the Windows system tray), then add:
+
+```text
+--cookies-from-browser chrome
+```
+
+Use `edge` instead of `chrome` for Microsoft Edge. This works on some setups but not all. On Windows, Chrome 127 and later encrypts its cookies in a way other programs often cannot read, so you may keep getting the same error. On macOS you may be asked to allow Keychain access. If it does not work, use Firefox or option C.
+
+**C. A cookies file (any browser).**
+
+1. In your browser, open a **private/incognito window** and sign in to YouTube. Do not use a normal window: YouTube refreshes its cookies there and the exported ones stop working quickly.
+2. In that same tab, go to `https://www.youtube.com/robots.txt`.
+3. With a cookie-export extension, export the cookies for this site as a `cookies.txt` file. yt-dlp recommends **Get cookies.txt LOCALLY** (Chrome) and **cookies.txt** (Firefox). Only install extensions you trust. The extension must be allowed in private windows.
+4. Close the private window.
+5. Save the file somewhere simple, then add this line to the settings file (use your real path):
+
+   ```text
+   --cookies "C:\Users\you\Documents\yt-cookies.txt"
+   ```
+
+   On macOS, for example: `--cookies "/Users/you/Documents/yt-cookies.txt"`
+
+The first line of the file must be `# Netscape HTTP Cookie File` or `# HTTP Cookie File`. If you later get the error again, export a fresh file.
+
+**Good to know:**
+
+- ⚠️ Using your account with tools like yt-dlp can get that account flagged or banned by YouTube. Consider using a separate Google account.
+- To undo, delete the settings file (`config.txt` on Windows, `config` on macOS).
+- The settings file applies to every yt-dlp run on that computer, not only this app.
+
+More details: [yt-dlp: how do I pass cookies](https://github.com/yt-dlp/yt-dlp/wiki/FAQ#how-do-i-pass-cookies-to-yt-dlp) and [exporting YouTube cookies](https://github.com/yt-dlp/yt-dlp/wiki/Extractors#exporting-youtube-cookies).
+
 ## Project layout
 
 ```text
